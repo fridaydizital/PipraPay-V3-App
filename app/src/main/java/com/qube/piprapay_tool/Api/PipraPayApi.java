@@ -91,7 +91,7 @@ public class PipraPayApi {
                 params.put("name", deviceName);
                 params.put("model", Build.MODEL);
                 params.put("android_level", String.valueOf(Build.VERSION.SDK_INT));
-                params.put("app_version", "3.0.0");
+                params.put("app_version", "3.0.2");
                 return params;
             }
         };
@@ -127,6 +127,18 @@ public class PipraPayApi {
                         }
                         if (json.has("error_count")) {
                             pref.setErrorCount(json.optInt("error_count", 0));
+                        }
+                        if (json.has("error")) {
+                            JSONArray errArr = json.optJSONArray("error");
+                            pref.setServerErrorsJson(errArr != null ? errArr.toString() : "[]");
+                        }
+                        if (json.has("stored")) {
+                            JSONArray storedArr = json.optJSONArray("stored");
+                            pref.setServerStoredJson(storedArr != null ? storedArr.toString() : "[]");
+                        }
+                        if (json.has("used")) {
+                            JSONArray usedArr = json.optJSONArray("used");
+                            pref.setServerUsedJson(usedArr != null ? usedArr.toString() : "[]");
                         }
                         if (callback != null) callback.onSuccess(json);
                     } catch (Exception e) {
@@ -211,7 +223,7 @@ public class PipraPayApi {
                         if (callback != null) callback.onSuccess(json);
                     } catch (Exception e) {
                         Log.e(TAG, "Transmit SMS parse error: " + response, e);
-                        if (callback != null) callback.onError("Parse error: " + e.getMessage());
+                        if (callback != null) callback.onError("Parse error: " + response);
                     }
                 },
                 error -> {

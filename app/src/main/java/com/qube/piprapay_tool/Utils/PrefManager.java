@@ -31,6 +31,10 @@ public class PrefManager {
     private static final String KEY_OFFLINE_SMS_QUEUE = "offline_sms_queue";
     private static final String KEY_LAST_SYNC_TIME = "last_sync_time";
 
+    private static final String KEY_SERVER_ERRORS = "server_errors_json";
+    private static final String KEY_SERVER_STORED = "server_stored_json";
+    private static final String KEY_SERVER_USED = "server_used_json";
+
     private static final String KEY_SOUND_ENABLED = "sound_enabled";
     private static final String KEY_VIBRATION_ENABLED = "vibration_enabled";
     private static final String KEY_SIM1_ENABLED = "sim1_enabled";
@@ -124,6 +128,30 @@ public class PrefManager {
 
     public void setErrorCount(int count) {
         prefs.edit().putInt(KEY_ERROR_COUNT, count).apply();
+    }
+
+    public String getServerErrorsJson() {
+        return prefs.getString(KEY_SERVER_ERRORS, "[]");
+    }
+
+    public void setServerErrorsJson(String json) {
+        prefs.edit().putString(KEY_SERVER_ERRORS, json).apply();
+    }
+
+    public String getServerStoredJson() {
+        return prefs.getString(KEY_SERVER_STORED, "[]");
+    }
+
+    public void setServerStoredJson(String json) {
+        prefs.edit().putString(KEY_SERVER_STORED, json).apply();
+    }
+
+    public String getServerUsedJson() {
+        return prefs.getString(KEY_SERVER_USED, "[]");
+    }
+
+    public void setServerUsedJson(String json) {
+        prefs.edit().putString(KEY_SERVER_USED, json).apply();
     }
 
     public boolean isServiceRunning() {
@@ -281,6 +309,9 @@ public class PrefManager {
                 .remove(KEY_STORED_COUNT)
                 .remove(KEY_USED_COUNT)
                 .remove(KEY_ERROR_COUNT)
+                .remove(KEY_SERVER_ERRORS)
+                .remove(KEY_SERVER_STORED)
+                .remove(KEY_SERVER_USED)
                 .putBoolean(KEY_SERVICE_RUNNING, false)
                 .apply();
     }

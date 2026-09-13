@@ -1,7 +1,6 @@
 package com.qube.piprapay_tool.Fragment;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -34,49 +33,54 @@ import com.google.android.material.button.MaterialButton;
 import com.qube.piprapay_tool.Api.PipraPayApi;
 import com.qube.piprapay_tool.Database.SmsLogDatabase;
 import com.qube.piprapay_tool.Model.SmsItem;
+import com.qube.piprapay_tool.Model.SmsLogEntry;
 import com.qube.piprapay_tool.R;
 import com.qube.piprapay_tool.Service.SmsReceiverService;
 import com.qube.piprapay_tool.Utils.PrefManager;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class DashboardFragment extends Fragment {
 
     private SwipeRefreshLayout swipeRefreshDash;
-    private TextView tvHeroDevice;
-    private TextView tvHeroPing;
-    private TextView tvHeroUrl;
-    private TextView tvHeroAdmin;
-
-    private TextView chipSmsPerm;
-    private TextView chipNotifPerm;
-    private TextView chipBatteryPerm;
+    private TextView tvHeroDevice, tvHeroPing, tvHeroUrl, tvHeroAdmin;
+    private TextView chipSmsPerm, chipNotifPerm, chipBatteryPerm;
     private MaterialButton btnFixPermissions;
-
-    private TextView tvTodayAmount;
-    private TextView tvTodayCount;
-    private TextView tvWeekAmount;
-    private TextView tvWeekCount;
-
+    private TextView tvTodayAmount, tvTodayCount, tvWeekAmount, tvWeekCount;
     private TextView tvDashServiceStatus;
     private SwitchCompat switchDashService;
-    private TextView tvDashStored;
-    private TextView tvDashUsed;
-    private TextView tvDashQueued;
-    private TextView tvDashErrors;
-    private View cvQueuedCard;
-    private View cvErrorsCard;
-    private TextView tvSim1Carrier;
-    private TextView tvSim2Carrier;
-    private SwitchCompat switchSim1;
-    private SwitchCompat switchSim2;
-    private MaterialButton btnDashPing;
-    private MaterialButton btnDashFlushQueue;
+    private TextView tvDashStored, tvDashUsed, tvDashQueued, tvDashErrors;
+    private View cvStoredCard, cvUsedCard, cvQueuedCard, cvErrorsCard;
+    private TextView tvSim1Carrier, tvSim2Carrier;
+    private SwitchCompat switchSim1, switchSim2;
+    private MaterialButton btnDashPing, btnDashFlushQueue;
 
     private PrefManager pref;
+
+    public static class DisplaySmsItem {
+        public String sender;
+        public String simSlot;
+        public String message;
+        public String reason;
+        public String timestamp;
+        public String status;
+        public String id;
+
+        public DisplaySmsItem(String sender, String simSlot, String message, String reason, String timestamp, String status) {
+            this.sender = sender;
+            this.simSlot = simSlot;
+            this.message = message;
+            this.reason = reason;
+            this.timestamp = timestamp;
+            this.status = status;
+            this.id = String.valueOf(System.currentTimeMillis());
+        }
+    }
 
     @Nullable
     @Override
@@ -88,7 +92,7 @@ public class DashboardFragment extends Fragment {
         renderData();
         checkPermissionsHealth();
         detectCarriers();
-        testPing();
+        refreshServerData();
 
         return view;
     }
@@ -112,11 +116,14 @@ public class DashboardFragment extends Fragment {
 
         tvDashServiceStatus = view.findViewById(R.id.tvDashServiceStatus);
         switchDashService = view.findViewById(R.id.switchDashService);
+
         tvDashStored = view.findViewById(R.id.tvDashStored);
         tvDashUsed = view.findViewById(R.id.tvDashUsed);
         tvDashQueued = view.findViewById(R.id.tvDashQueued);
         tvDashErrors = view.findViewById(R.id.tvDashErrors);
 
+        cvStoredCard = (View) tvDashStored.getParent().getParent();
+        cvUsedCard = (View) tvDashUsed.getParent().getParent();
         cvQueuedCard = (View) tvDashQueued.getParent().getParent();
         cvErrorsCard = (View) tvDashErrors.getParent().getParent();
 
@@ -134,8 +141,10 @@ public class DashboardFragment extends Fragment {
             toggleService(isChecked);
         });
 
-        cvQueuedCard.setOnClickListener(v -> showOfflineQueueDialog());
-        cvErrorsCard.setOnClickListener(v -> showOfflineQueueDialog());
+        cvStoredCard.setOnClickListener(v -> showCategoryDialog("Stored / Forwarded SMS", "stored"));
+        cvUsedCard.setOnClickListener(v -> showCategoryDialog("Matched Transactions", "used"));
+        cvQueuedCard.setOnClickListener(v -> showCategoryDialog("Offline Queued SMS", "queue"));
+        cvErrorsCard.setOnClickListener(v -> showCategoryDialog("Errors & Retries", "error"));
 
         switchSim1.setChecked(pref.isSim1Enabled());
         switchSim1.setOnCheckedChangeListener((b, checked) -> {
@@ -185,25 +194,130 @@ public class DashboardFragment extends Fragment {
         }
     }
 
-    private void showOfflineQueueDialog() {
-        List<SmsItem> queue = pref.getOfflineSmsQueue();
+    private void showCategoryDialog(String title, String type) {
+        List<DisplaySmsItem> items = new ArrayList<>();
+
+        if ("queue".equals(type)) {
+            List<SmsItem> queue = pref.getOfflineSmsQueue();
+            for (SmsItem s : queue) {
+                items.add(new DisplaySmsItem(
+                        s.getSender(),
+                        s.getSimSlot(),
+                        s.getMessage(),
+                        "Pending offline retry",
+                        "",
+                        "QUEUED"
+                ));
+            }
+        } else if ("error".equals(type)) {
+            // Parse server errors
+            try {
+                JSONArray arr = new JSONArray(pref.getServerErrorsJson());
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.getJSONObject(i);
+                    items.add(new DisplaySmsItem(
+                            obj.optString("sender", "Unknown"),
+                            obj.optString("simslot", "1"),
+                            obj.optString("message", ""),
+                            "Reason: " + obj.optString("reason", "Rejected by server"),
+                            obj.optString("timestamp", ""),
+                            "ERROR"
+                    ));
+                }
+            } catch (Exception ignored) {}
+
+            // Also include local failed logs if any
+            List<SmsLogEntry> logs = SmsLogDatabase.getInstance(requireContext()).getAllLogs();
+            for (SmsLogEntry log : logs) {
+                if ("QUEUED".equalsIgnoreCase(log.getStatus()) || "FILTERED".equalsIgnoreCase(log.getStatus()) || log.getStatus().toUpperCase().contains("FAIL")) {
+                    boolean alreadyInList = false;
+                    for (DisplaySmsItem it : items) {
+                        if (it.message.equals(log.getMessage())) {
+                            alreadyInList = true;
+                            break;
+                        }
+                    }
+                    if (!alreadyInList) {
+                        items.add(new DisplaySmsItem(
+                                log.getSender(),
+                                log.getSimSlot(),
+                                log.getMessage(),
+                                log.getResponseMessage(),
+                                log.getTimestamp(),
+                                log.getStatus()
+                        ));
+                    }
+                }
+            }
+        } else if ("stored".equals(type)) {
+            try {
+                JSONArray arr = new JSONArray(pref.getServerStoredJson());
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.getJSONObject(i);
+                    items.add(new DisplaySmsItem(
+                            obj.optString("sender", "Unknown"),
+                            obj.optString("simslot", "1"),
+                            obj.optString("message", ""),
+                            "Status: Forwarded to server",
+                            obj.optString("timestamp", ""),
+                            "STORED"
+                    ));
+                }
+            } catch (Exception ignored) {}
+        } else if ("used".equals(type)) {
+            try {
+                JSONArray arr = new JSONArray(pref.getServerUsedJson());
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject obj = arr.getJSONObject(i);
+                    items.add(new DisplaySmsItem(
+                            obj.optString("sender", "Unknown"),
+                            obj.optString("simslot", "1"),
+                            obj.optString("message", ""),
+                            "Status: Matched & Paid",
+                            obj.optString("timestamp", ""),
+                            "MATCHED"
+                    ));
+                }
+            } catch (Exception ignored) {}
+        }
+
         View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_offline_queue, null);
         AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setView(dialogView)
                 .create();
 
+        TextView tvQueueTitle = dialogView.findViewById(R.id.tvQueueTitle);
         TextView tvQueueCountBadge = dialogView.findViewById(R.id.tvQueueCountBadge);
+        TextView tvQueueSubtitle = dialogView.findViewById(R.id.tvQueueSubtitle);
         RecyclerView rvQueueList = dialogView.findViewById(R.id.rvQueueList);
         TextView tvEmptyQueue = dialogView.findViewById(R.id.tvEmptyQueue);
         MaterialButton btnRetryAllQueue = dialogView.findViewById(R.id.btnRetryAllQueue);
         MaterialButton btnClearQueue = dialogView.findViewById(R.id.btnClearQueue);
 
-        tvQueueCountBadge.setText(queue.size() + " Queued");
-        if (queue.isEmpty()) {
+        tvQueueTitle.setText(title);
+        tvQueueCountBadge.setText(items.size() + " Total");
+
+        if ("error".equals(type)) {
+            tvQueueSubtitle.setText("Failed / unparsed SMS that need review or re-transmission.");
+            tvQueueCountBadge.setBackgroundTintList(ContextCompat.getColorStateList(requireContext(), R.color.redMa));
+            tvQueueCountBadge.setTextColor(Color.WHITE);
+            btnRetryAllQueue.setText("Retry & Re-transmit All");
+            btnClearQueue.setText("Close");
+        } else if ("queue".equals(type)) {
+            tvQueueSubtitle.setText("SMS stored offline while device was disconnected.");
+            btnRetryAllQueue.setText("Flush & Send Now");
+            btnClearQueue.setText("Clear Queue");
+        } else {
+            tvQueueSubtitle.setText("List of processed payment records.");
+            btnRetryAllQueue.setVisibility(View.GONE);
+            btnClearQueue.setText("Close");
+        }
+
+        if (items.isEmpty()) {
             tvEmptyQueue.setVisibility(View.VISIBLE);
+            tvEmptyQueue.setText("No records found in " + title + ".");
             rvQueueList.setVisibility(View.GONE);
             btnRetryAllQueue.setEnabled(false);
-            btnClearQueue.setEnabled(false);
         } else {
             tvEmptyQueue.setVisibility(View.GONE);
             rvQueueList.setVisibility(View.VISIBLE);
@@ -218,43 +332,101 @@ public class DashboardFragment extends Fragment {
 
                 @Override
                 public void onBindViewHolder(@NonNull QueueRowHolder holder, int position) {
-                    SmsItem item = queue.get(position);
-                    holder.tvSender.setText(item.getSender());
-                    holder.tvSim.setText("SIM " + item.getSimSlot());
-                    holder.tvBody.setText(item.getMessage());
-                    holder.tvReason.setText("Status: Pending retry / Offline");
+                    DisplaySmsItem item = items.get(position);
+                    holder.tvSender.setText(item.sender);
+                    holder.tvSim.setText("SIM " + item.simSlot);
+                    holder.tvBody.setText(item.message);
+                    holder.tvReason.setText(item.reason);
+                    if (!TextUtils.isEmpty(item.timestamp)) {
+                        holder.tvTime.setText(item.timestamp);
+                        holder.tvTime.setVisibility(View.VISIBLE);
+                    } else {
+                        holder.tvTime.setVisibility(View.GONE);
+                    }
+
+                    if ("ERROR".equalsIgnoreCase(item.status)) {
+                        holder.tvReason.setTextColor(getResources().getColor(R.color.redMa));
+                    } else if ("QUEUED".equalsIgnoreCase(item.status)) {
+                        holder.tvReason.setTextColor(getResources().getColor(R.color.sandyOrange));
+                    } else {
+                        holder.tvReason.setTextColor(getResources().getColor(R.color.main_color));
+                    }
                 }
 
                 @Override
                 public int getItemCount() {
-                    return queue.size();
+                    return items.size();
                 }
             });
         }
 
         btnRetryAllQueue.setOnClickListener(v -> {
             dialog.dismiss();
-            flushOfflineQueue();
+            if ("queue".equals(type)) {
+                flushOfflineQueue();
+            } else if ("error".equals(type)) {
+                retryErrorItems(items);
+            }
         });
 
         btnClearQueue.setOnClickListener(v -> {
-            pref.clearOfflineSmsQueue();
-            renderData();
+            if ("queue".equals(type)) {
+                pref.clearOfflineSmsQueue();
+                renderData();
+                Toast.makeText(getContext(), "Offline queue cleared", Toast.LENGTH_SHORT).show();
+            }
             dialog.dismiss();
-            Toast.makeText(getContext(), "Offline queue cleared", Toast.LENGTH_SHORT).show();
         });
 
         dialog.show();
     }
 
+    private void retryErrorItems(List<DisplaySmsItem> items) {
+        if (items.isEmpty()) {
+            Toast.makeText(getContext(), "No items to retry.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        List<SmsItem> transmitList = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (DisplaySmsItem it : items) {
+            transmitList.add(new SmsItem(
+                    String.valueOf(now++),
+                    it.sender,
+                    it.message,
+                    it.simSlot,
+                    String.valueOf(System.currentTimeMillis() / 1000)
+            ));
+        }
+
+        Toast.makeText(getContext(), "Re-transmitting " + transmitList.size() + " messages to server...", Toast.LENGTH_SHORT).show();
+        PipraPayApi.getInstance(requireContext()).transmitSms(transmitList, new PipraPayApi.ApiCallback<JSONObject>() {
+            @Override
+            public void onSuccess(JSONObject response) {
+                if (isAdded()) {
+                    Toast.makeText(getContext(), "Re-transmission complete! Refreshing...", Toast.LENGTH_SHORT).show();
+                    refreshServerData();
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if (isAdded()) {
+                    Toast.makeText(getContext(), "Retry error: " + errorMessage, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
     private static class QueueRowHolder extends RecyclerView.ViewHolder {
-        TextView tvSender, tvSim, tvBody, tvReason;
+        TextView tvSender, tvSim, tvBody, tvReason, tvTime;
         public QueueRowHolder(@NonNull View itemView) {
             super(itemView);
             tvSender = itemView.findViewById(R.id.tvQueueRowSender);
             tvSim = itemView.findViewById(R.id.tvQueueRowSim);
             tvBody = itemView.findViewById(R.id.tvQueueRowBody);
             tvReason = itemView.findViewById(R.id.tvQueueRowReason);
+            tvTime = itemView.findViewById(R.id.tvQueueRowTime);
         }
     }
 

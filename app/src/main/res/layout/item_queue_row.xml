@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="8dp"
-    android:layout_marginBottom="6dp"
+    android:padding="10dp"
+    android:layout_marginBottom="8dp"
     android:background="@drawable/edit_text_bg_task">
 
     <LinearLayout
@@ -21,7 +21,7 @@
             android:layout_weight="1"
             android:text="bKash"
             android:textColor="@color/black1F"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <TextView
@@ -37,19 +37,36 @@
         android:id="@+id/tvQueueRowBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="4dp"
         android:ellipsize="end"
-        android:maxLines="2"
+        android:maxLines="3"
         android:text="You received Tk 500 from 017... TrxID 9K8L7..."
         android:textColor="@color/secondText"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 
-    <TextView
-        android:id="@+id/tvQueueRowReason"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Reason: Offline / Network timeout"
-        android:textColor="@color/redMa"
-        android:textSize="10sp" />
+        android:layout_marginTop="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvQueueRowReason"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Reason: Unmatched pattern / Error"
+            android:textColor="@color/redMa"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvQueueRowTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="12:30 PM"
+            android:textColor="@color/txtGrayTask"
+            android:textSize="10sp" />
+    </LinearLayout>
 </LinearLayout>
