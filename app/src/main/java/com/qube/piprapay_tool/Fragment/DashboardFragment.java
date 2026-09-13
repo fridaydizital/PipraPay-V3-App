@@ -22,9 +22,12 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.button.MaterialButton;
@@ -64,6 +67,8 @@ public class DashboardFragment extends Fragment {
     private TextView tvDashUsed;
     private TextView tvDashQueued;
     private TextView tvDashErrors;
+    private View cvQueuedCard;
+    private View cvErrorsCard;
     private TextView tvSim1Carrier;
     private TextView tvSim2Carrier;
     private SwitchCompat switchSim1;
@@ -111,6 +116,10 @@ public class DashboardFragment extends Fragment {
         tvDashUsed = view.findViewById(R.id.tvDashUsed);
         tvDashQueued = view.findViewById(R.id.tvDashQueued);
         tvDashErrors = view.findViewById(R.id.tvDashErrors);
+
+        cvQueuedCard = (View) tvDashQueued.getParent().getParent();
+        cvErrorsCard = (View) tvDashErrors.getParent().getParent();
+
         tvSim1Carrier = view.findViewById(R.id.tvSim1Carrier);
         tvSim2Carrier = view.findViewById(R.id.tvSim2Carrier);
         switchSim1 = view.findViewById(R.id.switchSim1);
@@ -124,6 +133,9 @@ public class DashboardFragment extends Fragment {
         switchDashService.setOnCheckedChangeListener((buttonView, isChecked) -> {
             toggleService(isChecked);
         });
+
+        cvQueuedCard.setOnClickListener(v -> showOfflineQueueDialog());
+        cvErrorsCard.setOnClickListener(v -> showOfflineQueueDialog());
 
         switchSim1.setChecked(pref.isSim1Enabled());
         switchSim1.setOnCheckedChangeListener((b, checked) -> {
@@ -170,6 +182,79 @@ public class DashboardFragment extends Fragment {
         } else {
             tvDashServiceStatus.setText("Paused. SMS won't be forwarded");
             tvDashServiceStatus.setTextColor(getResources().getColor(R.color.redMa));
+        }
+    }
+
+    private void showOfflineQueueDialog() {
+        List<SmsItem> queue = pref.getOfflineSmsQueue();
+        View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_offline_queue, null);
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setView(dialogView)
+                .create();
+
+        TextView tvQueueCountBadge = dialogView.findViewById(R.id.tvQueueCountBadge);
+        RecyclerView rvQueueList = dialogView.findViewById(R.id.rvQueueList);
+        TextView tvEmptyQueue = dialogView.findViewById(R.id.tvEmptyQueue);
+        MaterialButton btnRetryAllQueue = dialogView.findViewById(R.id.btnRetryAllQueue);
+        MaterialButton btnClearQueue = dialogView.findViewById(R.id.btnClearQueue);
+
+        tvQueueCountBadge.setText(queue.size() + " Queued");
+        if (queue.isEmpty()) {
+            tvEmptyQueue.setVisibility(View.VISIBLE);
+            rvQueueList.setVisibility(View.GONE);
+            btnRetryAllQueue.setEnabled(false);
+            btnClearQueue.setEnabled(false);
+        } else {
+            tvEmptyQueue.setVisibility(View.GONE);
+            rvQueueList.setVisibility(View.VISIBLE);
+            rvQueueList.setLayoutManager(new LinearLayoutManager(getContext()));
+            rvQueueList.setAdapter(new RecyclerView.Adapter<QueueRowHolder>() {
+                @NonNull
+                @Override
+                public QueueRowHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                    View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_queue_row, parent, false);
+                    return new QueueRowHolder(v);
+                }
+
+                @Override
+                public void onBindViewHolder(@NonNull QueueRowHolder holder, int position) {
+                    SmsItem item = queue.get(position);
+                    holder.tvSender.setText(item.getSender());
+                    holder.tvSim.setText("SIM " + item.getSimSlot());
+                    holder.tvBody.setText(item.getMessage());
+                    holder.tvReason.setText("Status: Pending retry / Offline");
+                }
+
+                @Override
+                public int getItemCount() {
+                    return queue.size();
+                }
+            });
+        }
+
+        btnRetryAllQueue.setOnClickListener(v -> {
+            dialog.dismiss();
+            flushOfflineQueue();
+        });
+
+        btnClearQueue.setOnClickListener(v -> {
+            pref.clearOfflineSmsQueue();
+            renderData();
+            dialog.dismiss();
+            Toast.makeText(getContext(), "Offline queue cleared", Toast.LENGTH_SHORT).show();
+        });
+
+        dialog.show();
+    }
+
+    private static class QueueRowHolder extends RecyclerView.ViewHolder {
+        TextView tvSender, tvSim, tvBody, tvReason;
+        public QueueRowHolder(@NonNull View itemView) {
+            super(itemView);
+            tvSender = itemView.findViewById(R.id.tvQueueRowSender);
+            tvSim = itemView.findViewById(R.id.tvQueueRowSim);
+            tvBody = itemView.findViewById(R.id.tvQueueRowBody);
+            tvReason = itemView.findViewById(R.id.tvQueueRowReason);
         }
     }
 

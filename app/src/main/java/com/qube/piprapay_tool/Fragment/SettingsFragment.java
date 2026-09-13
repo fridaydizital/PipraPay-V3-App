@@ -3,6 +3,7 @@ package com.qube.piprapay_tool.Fragment;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +19,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 
@@ -27,14 +27,16 @@ import com.qube.piprapay_tool.Activity.InboxSyncActivity;
 import com.qube.piprapay_tool.Activity.LoginActivity;
 import com.qube.piprapay_tool.R;
 import com.qube.piprapay_tool.Service.SmsReceiverService;
+import com.qube.piprapay_tool.Utils.AppUpdater;
 import com.qube.piprapay_tool.Utils.PrefManager;
 
 import java.util.Set;
 
 public class SettingsFragment extends Fragment {
 
+    private TextView tvAppVersion;
+    private MaterialButton btnCheckAppUpdate;
     private MaterialButton btnOpenInboxSync;
-    private SwitchCompat switchDarkMode;
     private SwitchCompat switchSound;
     private SwitchCompat switchVibration;
     private SwitchCompat switchAutoStart;
@@ -57,8 +59,9 @@ public class SettingsFragment extends Fragment {
     }
 
     private void initViews(View view) {
+        tvAppVersion = view.findViewById(R.id.tvAppVersion);
+        btnCheckAppUpdate = view.findViewById(R.id.btnCheckAppUpdate);
         btnOpenInboxSync = view.findViewById(R.id.btnOpenInboxSync);
-        switchDarkMode = view.findViewById(R.id.switchDarkMode);
         switchSound = view.findViewById(R.id.switchSound);
         switchVibration = view.findViewById(R.id.switchVibration);
         switchAutoStart = view.findViewById(R.id.switchAutoStart);
@@ -66,14 +69,36 @@ public class SettingsFragment extends Fragment {
         btnSettingsBatteryOpt = view.findViewById(R.id.btnSettingsBatteryOpt);
         btnSettingsDisconnect = view.findViewById(R.id.btnSettingsDisconnect);
 
-        btnOpenInboxSync.setOnClickListener(v -> {
-            startActivity(new Intent(requireContext(), InboxSyncActivity.class));
+        try {
+            PackageInfo pInfo = requireContext().getPackageManager().getPackageInfo(requireContext().getPackageName(), 0);
+            tvAppVersion.setText("Current Version: v" + pInfo.versionName + " (Build " + pInfo.versionCode + ")");
+        } catch (Exception ignored) {}
+
+        btnCheckAppUpdate.setOnClickListener(v -> {
+            btnCheckAppUpdate.setEnabled(false);
+            btnCheckAppUpdate.setText("Checking for update...");
+            AppUpdater.checkForUpdates(requireContext(), true, new AppUpdater.UpdateCheckCallback() {
+                @Override
+                public void onNoUpdate() {
+                    if (isAdded()) {
+                        btnCheckAppUpdate.setEnabled(true);
+                        btnCheckAppUpdate.setText("Check for App Updates (1-Click)");
+                    }
+                }
+
+                @Override
+                public void onError(String error) {
+                    if (isAdded()) {
+                        btnCheckAppUpdate.setEnabled(true);
+                        btnCheckAppUpdate.setText("Check for App Updates (1-Click)");
+                        Toast.makeText(getContext(), "Update Check Error: " + error, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
         });
 
-        switchDarkMode.setOnCheckedChangeListener((b, checked) -> {
-            pref.setDarkMode(checked);
-            AppCompatDelegate.setDefaultNightMode(checked ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO);
-            Toast.makeText(getContext(), "Dark Mode: " + (checked ? "ON" : "OFF"), Toast.LENGTH_SHORT).show();
+        btnOpenInboxSync.setOnClickListener(v -> {
+            startActivity(new Intent(requireContext(), InboxSyncActivity.class));
         });
 
         switchSound.setOnCheckedChangeListener((b, checked) -> {
@@ -96,7 +121,6 @@ public class SettingsFragment extends Fragment {
     }
 
     private void renderSettings() {
-        switchDarkMode.setChecked(pref.isDarkMode());
         switchSound.setChecked(pref.isSoundEnabled());
         switchVibration.setChecked(pref.isVibrationEnabled());
         switchAutoStart.setChecked(pref.isAutoStartEnabled());
