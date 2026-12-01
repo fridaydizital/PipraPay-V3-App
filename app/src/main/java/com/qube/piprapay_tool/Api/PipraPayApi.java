@@ -210,6 +210,8 @@ public class PipraPayApi {
 
     public void transmitSms(String baseUrl, String token, List<SmsItem> items, ApiCallback<JSONObject> callback) {
         String url = normalizeUrl(baseUrl);
+        PrefManager queueStore = PrefManager.getInstance(context);
+        for (SmsItem item : items) queueStore.addOfflineSms(item);
         JSONArray arr = new JSONArray();
         for (SmsItem item : items) {
             arr.put(item.toJsonObject());
@@ -220,6 +222,20 @@ public class PipraPayApi {
                 response -> {
                     try {
                         JSONObject json = new JSONObject(response);
+                        if (!json.optBoolean("status", false) || !json.has("results")) {
+                            if (callback != null) callback.onError("Server did not acknowledge SMS");
+                            return;
+                        }
+                        java.util.Set<String> confirmed = SmsReceipts.confirmed(json, items);
+                        queueStore.acknowledgeSms(confirmed);
+                        boolean complete = true;
+                        for (SmsItem item : items) {
+                            if (!confirmed.contains(item.getId())) complete = false;
+                        }
+                        if (!complete) {
+                            if (callback != null) callback.onError("Some SMS receipts are missing; retry queued");
+                            return;
+                        }
                         if (callback != null) callback.onSuccess(json);
                     } catch (Exception e) {
                         Log.e(TAG, "Transmit SMS parse error: " + response, e);

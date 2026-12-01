@@ -269,6 +269,9 @@ public class PrefManager {
 
     public synchronized void addOfflineSms(SmsItem item) {
         List<SmsItem> queue = getOfflineSmsQueue();
+        for (SmsItem existing : queue) {
+            if (existing.getId().equals(item.getId())) return;
+        }
         queue.add(item);
         saveOfflineQueue(queue);
     }
@@ -294,7 +297,16 @@ public class PrefManager {
                 arr.put(item.toJsonObject());
             }
         }
-        prefs.edit().putString(KEY_OFFLINE_SMS_QUEUE, arr.toString()).apply();
+        prefs.edit().putString(KEY_OFFLINE_SMS_QUEUE, arr.toString()).commit();
+    }
+
+    public synchronized void acknowledgeSms(java.util.Set<String> ids) {
+        List<SmsItem> queue = getOfflineSmsQueue();
+        java.util.Iterator<SmsItem> iterator = queue.iterator();
+        while (iterator.hasNext()) {
+            if (ids.contains(iterator.next().getId())) iterator.remove();
+        }
+        saveOfflineQueue(queue);
     }
 
     public synchronized void clearOfflineSmsQueue() {

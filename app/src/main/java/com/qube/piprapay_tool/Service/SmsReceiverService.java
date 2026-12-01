@@ -152,7 +152,7 @@ public class SmsReceiverService extends Service {
                             PipraPayApi.getInstance(SmsReceiverService.this).transmitSms(queue, new PipraPayApi.ApiCallback<JSONObject>() {
                                 @Override
                                 public void onSuccess(JSONObject response) {
-                                    pref.clearOfflineSmsQueue();
+                                    // Only individually acknowledged SMS are removed by the API client.
                                     Log.d(TAG, "Periodic sync sent offline queue.");
                                 }
 

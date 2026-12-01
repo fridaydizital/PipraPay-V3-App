@@ -572,7 +572,7 @@ public class DashboardFragment extends Fragment {
             @Override
             public void onSuccess(JSONObject response) {
                 if (isAdded()) {
-                    pref.clearOfflineSmsQueue();
+                    // Queue is cleared only through per-message server acknowledgements.
                     renderData();
                     Toast.makeText(getContext(), "Queue flushed successfully!", Toast.LENGTH_SHORT).show();
                 }

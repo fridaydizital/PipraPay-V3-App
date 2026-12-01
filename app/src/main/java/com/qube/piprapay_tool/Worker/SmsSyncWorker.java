@@ -51,7 +51,7 @@ public class SmsSyncWorker extends Worker {
             @Override
             public void onSuccess(JSONObject response) {
                 Log.d(TAG, "Queued SMS sync success: " + response.toString());
-                pref.clearOfflineSmsQueue();
+                // Only individually acknowledged SMS are removed by the API client.
                 isSuccess.set(true);
                 latch.countDown();
             }

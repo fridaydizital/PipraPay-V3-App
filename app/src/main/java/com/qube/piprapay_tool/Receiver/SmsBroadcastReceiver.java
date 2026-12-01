@@ -117,6 +117,8 @@ public class SmsBroadcastReceiver extends BroadcastReceiver {
         List<SmsItem> items = new ArrayList<>();
         items.add(smsItem);
 
+        pref.addOfflineSms(smsItem);
+        scheduleOfflineSync(context);
         // Transmit to PipraPay V3 Server
         PipraPayApi.getInstance(context).transmitSms(items, new PipraPayApi.ApiCallback<JSONObject>() {
             @Override
@@ -126,7 +128,7 @@ public class SmsBroadcastReceiver extends BroadcastReceiver {
                 pref.setLastSyncTime(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
 
                 logEntry.setStatus("SENT");
-                logEntry.setResponseMessage("Matched & Delivered: " + response.optString("message", "Success"));
+                logEntry.setResponseMessage("Server received: " + response.optString("message", "Success"));
                 SmsLogDatabase.getInstance(context).insertLog(logEntry);
 
                 // Play pleasant payment chime & vibration
