@@ -79,7 +79,8 @@ public class AppUpdater {
                     if (callback != null) callback.onError(error.getMessage() != null ? error.getMessage() : "Network error");
                 });
 
-        Volley.newRequestQueue(context).add(req);
+        req.setShouldCache(false);
+        Volley.newRequestQueue(context.getApplicationContext()).add(req);
     }
 
     private static String getCurrentVersionName(Context context) {
@@ -92,7 +93,7 @@ public class AppUpdater {
     }
 
     public static boolean isNewerVersion(String current, String latest) {
-        if (latest == null || latest.isEmpty()) return false;
+        if (current == null || latest == null || !current.matches("[0-9]+(\\.[0-9]+)*") || !latest.matches("[0-9]+(\\.[0-9]+)*")) return false;
         try {
             String[] curParts = current.split("\\.");
             String[] latParts = latest.split("\\.");
@@ -110,6 +111,10 @@ public class AppUpdater {
     }
 
     private static void showUpdateDialog(Context context, String newVersion, String notes, String downloadUrl) {
+        if (context instanceof android.app.Activity) {
+            android.app.Activity activity = (android.app.Activity) context;
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+        }
         new AlertDialog.Builder(context)
                 .setTitle("New Update Available! (v" + newVersion + ")")
                 .setMessage("A new version of PipraPay Companion is available.\n\nRelease Notes:\n" + notes)
