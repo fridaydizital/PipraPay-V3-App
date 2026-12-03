@@ -69,6 +69,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         ensureServiceRunning();
+        if (savedInstanceState == null) {
+            com.qube.piprapay_tool.Utils.AppUpdater.checkForUpdates(this, false, null);
+        }
     }
 
     private void switchFragment(Fragment fragment) {

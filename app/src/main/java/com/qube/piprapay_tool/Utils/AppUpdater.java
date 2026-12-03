@@ -29,7 +29,7 @@ import java.net.URL;
 
 public class AppUpdater {
     private static final String TAG = "AppUpdater";
-    private static final String GITHUB_API_LATEST = "https://api.github.com/repos/samsusiyam/PipraPay-V3-App/releases/latest";
+    private static final String GITHUB_API_LATEST = "https://api.github.com/repos/fridaydizital/PipraPay-V3-App/releases/latest";
 
     public interface UpdateCheckCallback {
         void onNoUpdate();
@@ -51,14 +51,15 @@ public class AppUpdater {
                             for (int i = 0; i < assets.length(); i++) {
                                 JSONObject asset = assets.getJSONObject(i);
                                 String name = asset.optString("name", "");
-                                if (name.endsWith(".apk")) {
+                                if (name.equals("PipraPay-Companion.apk")) {
                                     downloadUrl = asset.optString("browser_download_url", "");
                                     break;
                                 }
                             }
                         }
 
-                        if (isNewerVersion(currentVersion, latestTag) && !downloadUrl.isEmpty()) {
+                        if (json.optBoolean("draft") || json.optBoolean("prerelease")) return;
+                        if (isNewerVersion(currentVersion, latestTag) && downloadUrl.startsWith("https://github.com/fridaydizital/PipraPay-V3-App/releases/download/")) {
                             final String finalDownloadUrl = downloadUrl;
                             final String finalTag = latestTag;
                             new Handler(Looper.getMainLooper()).post(() ->
@@ -90,7 +91,7 @@ public class AppUpdater {
         }
     }
 
-    private static boolean isNewerVersion(String current, String latest) {
+    public static boolean isNewerVersion(String current, String latest) {
         if (latest == null || latest.isEmpty()) return false;
         try {
             String[] curParts = current.split("\\.");
@@ -103,7 +104,7 @@ public class AppUpdater {
                 if (l < c) return false;
             }
         } catch (Exception e) {
-            return !current.equalsIgnoreCase(latest);
+            return false;
         }
         return false;
     }
@@ -132,6 +133,8 @@ public class AppUpdater {
             try {
                 URL url = new URL(downloadUrl);
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(30000);
                 connection.connect();
 
                 if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
