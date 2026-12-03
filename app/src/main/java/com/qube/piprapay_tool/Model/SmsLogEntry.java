@@ -3,6 +3,12 @@ package com.qube.piprapay_tool.Model;
 import java.io.Serializable;
 
 public class SmsLogEntry implements Serializable {
+    private String amount = "";
+    private String transactionId = "";
+    public String getAmount() { return amount; }
+    public void setAmount(String value) { amount = value; }
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String value) { transactionId = value; }
     private long id;
     private String sender;
     private String message;

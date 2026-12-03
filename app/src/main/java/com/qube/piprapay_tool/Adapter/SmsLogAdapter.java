@@ -51,7 +51,8 @@ public class SmsLogAdapter extends RecyclerView.Adapter<SmsLogAdapter.ViewHolder
         String message = item.getMessage();
         String status = item.getStatus();
 
-        holder.tvSenderName.setText(sender);
+        holder.tvSenderName.setText(sender + (item.getTransactionId().isEmpty() ? "" : " · " + item.getTransactionId()));
+        ((TextView)holder.itemView.findViewById(R.id.tvMonitorAmount)).setText(item.getAmount());
         holder.tvMessageSnippet.setText(message);
         holder.tvTimestamp.setText(item.getTimestamp());
         holder.tvSimBadge.setText("SIM " + item.getSimSlot());
@@ -82,7 +83,7 @@ public class SmsLogAdapter extends RecyclerView.Adapter<SmsLogAdapter.ViewHolder
 
         // Status badge styling
         if ("SENT".equalsIgnoreCase(status)) {
-            holder.tvStatusBadge.setText("● Forwarded");
+            holder.tvStatusBadge.setText("✓ On server");
             holder.tvStatusBadge.setTextColor(Color.parseColor("#29a56c"));
             holder.tvStatusBadge.setBackgroundColor(Color.parseColor("#E8F8F0"));
         } else if ("QUEUED".equalsIgnoreCase(status)) {
@@ -99,6 +100,11 @@ public class SmsLogAdapter extends RecyclerView.Adapter<SmsLogAdapter.ViewHolder
             holder.tvStatusBadge.setBackgroundColor(Color.parseColor("#FDE8E8"));
         }
 
+        if ("stored".equals(status) || "approved".equals(status) || "used".equals(status) || "awaiting-review".equals(status) || "error".equals(status)) {
+            holder.tvStatusBadge.setText("used".equals(status) ? "✓ Used" : ("stored".equals(status) || "approved".equals(status)) ? "Available" : "Review / Error");
+            holder.tvStatusBadge.setTextColor(Color.parseColor("#473288"));
+            holder.tvStatusBadge.setBackgroundColor(Color.parseColor("#EEE8FC"));
+        }
         holder.itemView.setOnClickListener(v -> showDetailDialog(item));
     }
 

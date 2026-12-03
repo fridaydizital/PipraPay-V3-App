@@ -9,7 +9,7 @@
     android:layout_marginBottom="6dp"
     android:foreground="?attr/selectableItemBackground"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="14dp"
+    app:cardCornerRadius="22dp"
     app:cardElevation="1.5dp">
 
     <LinearLayout
@@ -86,6 +86,7 @@
                     android:textSize="11sp" />
             </LinearLayout>
 
+<TextView android:id="@+id/tvMonitorAmount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:textColor="@color/black1F" android:textSize="17sp" android:textStyle="bold" />
             <!-- Status Badge -->
             <TextView
                 android:id="@+id/tvStatusBadge"
@@ -108,9 +109,11 @@
             android:id="@+id/tvMessageSnippet"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
+            android:padding="12dp"
+            android:background="@drawable/edit_text_bg_task"
             android:ellipsize="end"
-            android:maxLines="2"
+            android:maxLines="5"
             android:text="You have received Tk 500.00 from 017XXXXXXXX. Ref: 10293847. Fee Tk 0.00. Balance Tk 15,230.00. TrxID 9K8L7M6N5P"
             android:textColor="@color/secondText"
             android:textSize="13sp"

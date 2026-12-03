@@ -10,7 +10,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@drawable/sms_monitor_header"
         android:elevation="1dp"
         android:orientation="vertical"
         android:padding="16dp">
@@ -25,8 +25,8 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Live SMS Gateway Feed"
-                android:textColor="@color/black1F"
+                android:text="SMS monitor"
+                android:textColor="#FFFFFF"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -40,7 +40,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Search Bar -->
+<TextView android:id="@+id/tvMonitorSync" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Last sync: —" android:textColor="#E1D8F2" android:layout_marginTop="8dp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="20dp" android:paddingBottom="20dp"><TextView android:id="@+id/tvMonitorLocal" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:text="—
+On this phone" android:textColor="#FFFFFF" android:textSize="15sp" /><TextView android:id="@+id/tvMonitorQueue" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:text="—
+Waiting to send" android:textColor="#FFFFFF" android:textSize="15sp" /><TextView android:id="@+id/tvMonitorUsed" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:text="—
+Used on server" android:textColor="#FFFFFF" android:textSize="15sp" /></LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><Button android:id="@+id/btnMonitorSync" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="Sync now" android:textAllCaps="false" android:backgroundTint="#FFC526" android:textColor="#20152F" /><Button android:id="@+id/btnMonitorScan" android:layout_width="0dp" android:layout_weight="1" android:layout_height="52dp" android:text="Scan inbox" android:textAllCaps="false" android:backgroundTint="#6832AE" android:textColor="#FFFFFF" /></LinearLayout>        <!-- Search Bar -->
         <EditText
             android:id="@+id/etSearchLogs"
             android:layout_width="match_parent"
@@ -57,6 +61,7 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+<RadioGroup android:id="@+id/monitorTabs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="12dp" android:checkedButton="@id/tabPhone"><RadioButton android:id="@+id/tabPhone" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:text="SMS on this phone" android:textColor="@color/black1F" /><RadioButton android:id="@+id/tabServer" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:text="Server records" android:textColor="@color/black1F" /></RadioGroup><TextView android:id="@+id/tvMonitorError" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="12dp" android:textColor="@color/black1F" android:visibility="gone" />
     <!-- Swipe Refresh & RecyclerView -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLogs"
